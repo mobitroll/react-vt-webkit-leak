@@ -1,0 +1,14 @@
+import { createRequire } from 'node:module';
+const require = createRequire(process.env.PLAYWRIGHT_FROM || import.meta.url);
+const { chromium } = require('playwright');
+const browser = await chromium.launch({ headless: false });
+const page = await browser.newPage({ viewport: { width: 1080, height: 810 }, deviceScaleFactor: 2 });
+const cdp = await page.context().newCDPSession(page);
+await page.goto(`http://localhost:4010/?${process.argv[2] || 'n=20'}`);
+await page.waitForTimeout(45000);
+await cdp.send('HeapProfiler.collectGarbage');
+await page.waitForTimeout(2000);
+await cdp.send('HeapProfiler.collectGarbage');
+await page.waitForTimeout(2000);
+console.log('chrome', process.argv[2] || 'n=20', JSON.stringify(await page.evaluate(() => window.stats)));
+await browser.close();
